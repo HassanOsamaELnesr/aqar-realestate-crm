@@ -1,0 +1,751 @@
+@let ar = i18n.isAr();
+<header class="nav">
+  <a routerLink="/" class="nav-logo" aria-label="Aqar"><app-logo /></a>
+  <nav class="nav-links" [class.open]="menuOpen()" aria-label="Main">
+    <a href="#product" (click)="menuOpen.set(false)">{{ 'landing.navProduct' | t }}</a>
+    <a href="#pricing" (click)="menuOpen.set(false)">{{ 'landing.navPricing' | t }}</a>
+    <a href="#faq" (click)="menuOpen.set(false)">{{ 'landing.navFaq' | t }}</a>
+    <a routerLink="/listings">{{ 'landing.navPortal' | t }}</a>
+  </nav>
+  <div class="nav-end">
+    <button
+      class="icon-btn"
+      type="button"
+      (click)="i18n.toggle()"
+      [attr.aria-label]="'common.languageLabel' | t"
+    >
+      <span class="lang" [attr.lang]="ar ? 'en' : 'ar'">{{ ar ? 'EN' : 'ع' }}</span>
+    </button>
+    <button
+      class="icon-btn"
+      type="button"
+      (click)="theme.toggle()"
+      [attr.aria-label]="'common.theme' | t"
+    >
+      <app-icon [name]="theme.resolved() === 'dark' ? 'sun' : 'moon'" />
+    </button>
+    <a class="nav-signin" [routerLink]="auth.session() ? '/app' : '/login'">{{
+      'landing.signIn' | t
+    }}</a>
+    <a class="btn btn-primary btn-sm nav-cta" routerLink="/signup">{{ 'landing.trial' | t }}</a>
+    <button
+      class="icon-btn menu-btn"
+      type="button"
+      (click)="menuOpen.set(!menuOpen())"
+      [attr.aria-expanded]="menuOpen()"
+      [attr.aria-label]="'common.menu' | t"
+    >
+      <app-icon [name]="menuOpen() ? 'close' : 'menu'" />
+    </button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ── Hero: sentence split by a working frame ─────────────────────────── -->
+  <section class="hero" aria-labelledby="hero-title">
+    <h1 id="hero-title" class="hero-h1">
+      <span class="half a">{{ 'landing.heroA' | t }}</span>
+      <span class="half b">{{ 'landing.heroB' | t }}</span>
+    </h1>
+
+    <div class="frame" data-ui>
+      <div class="sliver top" aria-hidden="true">
+        <span>{{ ar ? 'عمر حسن · بروبرتي فايندر' : 'Omar Hassan · Property Finder' }}</span><span
+          class="num"
+          >{{ ar ? '٨٫٢ مليون' : '8.2M' }}</span
+        >
+      </div>
+      <div class="board-strip">
+        <span>{{ 'landing.heroPipeline' | t }}</span>
+        <strong class="num tick" [attr.aria-live]="'polite'">{{
+          i18n.money(heroPipeline(), true)
+        }}</strong>
+        @if (heroWon()) {
+          <span class="won-chip">+{{ i18n.money(heroWon(), true) }} {{ 'stages.won' | t }}</span>
+        }
+      </div>
+      <article class="lc" aria-label="Lead card demo">
+        <header class="lc-head">
+          <span class="lc-av" aria-hidden="true">{{ ar ? 'د ف' : 'DF' }}</span>
+          <span class="lc-who">
+            <strong>{{ ar ? 'دينا فتحي' : 'Dina Fathy' }}</strong>
+            <span>{{ 'landing.heroCardSource' | t }}</span>
+          </span>
+          <span
+            class="badge"
+            [class.badge-won]="heroStage() === 'won'"
+            [class.badge-accent]="heroStage() !== 'won' && heroStage() !== 'new'"
+            [class.badge-warn]="heroStage() === 'new'"
+            >{{ 'stages.' + heroStage() | t }}</span
+          >
+        </header>
+        <p class="lc-what">
+          {{ ar ? 'شقة ٣ غرف في ميفيدا · ١٦٥ م²' : '3-bed apartment in Mivida · 165 m²' }}
+          <span class="num">{{ i18n.money(12_400_000, true) }}</span>
+        </p>
+        <ol class="lc-steps" [attr.aria-label]="'lead.stage' | t">
+          @for (s of heroStages; track s; let i = $index) {
+            <li [class.done]="i <= heroIdx()" [attr.aria-current]="i === heroIdx() ? 'step' : null">
+              <span class="sr-only">{{ 'stages.' + s | t }}</span>
+            </li>
+          }
+        </ol>
+        <div class="lc-body" aria-live="polite">
+          @switch (heroStage()) {
+            @case ('new') {
+              <p class="lc-msg in-msg">
+                {{
+                  ar
+                    ? 'محتاجة شقة ٣ غرف قريبة من مدارس التجمع، الميزانية حوالي ١٢ مليون. ممكن تفاصيل؟'
+                    : 'Looking for a 3-bed near the Fifth Settlement schools, budget around 12M. Can you send details?'
+                }}
+              </p>
+              <p class="lc-note warn">
+                <app-icon name="clock" [size]="16" />{{
+                  ar
+                    ? 'أُسند إلى ياسمين تلقائيًا · منذ دقيقتين'
+                    : 'Auto-assigned to Yasmin · 2 min ago'
+                }}
+              </p>
+            }
+            @case ('contacted') {
+              <p class="lc-msg out-msg">
+                {{
+                  ar
+                    ? 'أهلًا دينا، معك ياسمين من دار النيل. بخصوص شقة ميفيدا (AQ-1042) — تحبي نحدد معاد معاينة الأسبوع ده؟'
+                    : 'Hi Dina, this is Yasmin from Dar El Nil. About the Mivida apartment (AQ-1042) — would you like to book a viewing this week?'
+                }}
+              </p>
+              <p class="lc-note wa">
+                <app-icon name="chat" [size]="16" />{{ 'landing.heroWaLabel' | t }}
+              </p>
+            }
+            @case ('viewing') {
+              <div class="slip">
+                <span class="slip-day"
+                  >{{ ar ? 'السبت' : 'Sat' }}<strong class="num">11:00</strong></span
+                >
+                <span class="slip-text"
+                  ><strong>{{ ar ? 'ميفيدا، مبنى ١٤' : 'Mivida, Building 14' }}</strong
+                  >{{ ar ? 'ياسمين فوزي · ٤٥ دقيقة' : 'Yasmin Fawzy · 45 min' }}</span
+                >
+              </div>
+              <p class="lc-note">
+                <app-icon name="check" [size]="16" />{{
+                  ar ? 'العميل أكد الحضور' : 'Client confirmed'
+                }}
+              </p>
+            }
+            @case ('negotiation') {
+              <dl class="offer">
+                <div>
+                  <dt>{{ ar ? 'عرض العميل' : 'Client offer' }}</dt>
+                  <dd class="num">{{ i18n.money(11_900_000, true) }}</dd>
+                </div>
+                <div>
+                  <dt>{{ ar ? 'رد المالك' : 'Owner counter' }}</dt>
+                  <dd class="num">{{ i18n.money(12_400_000, true) }}</dd>
+                </div>
+              </dl>
+              <p class="lc-note">
+                {{ ar ? 'مقدم ١٠٪ وتقسيط على ٧ سنوات' : '10% down, 7-year installments' }}
+              </p>
+            }
+            @case ('won') {
+              <dl class="offer won">
+                <div>
+                  <dt>{{ ar ? 'سعر الإغلاق' : 'Closed at' }}</dt>
+                  <dd class="num">{{ i18n.money(12_400_000, true) }}</dd>
+                </div>
+                <div>
+                  <dt>{{ ar ? 'العمولة ٢٫٥٪' : 'Commission 2.5%' }}</dt>
+                  <dd class="num">{{ i18n.money(310_000, true) }}</dd>
+                </div>
+              </dl>
+              <p class="lc-note won-note">
+                <app-icon name="check" [size]="16" />{{
+                  ar ? 'أربعة أيام من أول رسالة' : 'Four days from first message'
+                }}
+              </p>
+            }
+          }
+        </div>
+        <footer class="lc-foot">
+          <button class="btn btn-primary lc-btn" type="button" (click)="advance()">
+            @if (heroNext(); as next) {
+              {{ 'landing.heroMove' | t: { stage: ('stages.' + next | t) }
+              }}<app-icon name="arrow" [size]="18" />
+            } @else {
+              {{ 'landing.heroReset' | t }}
+            }
+          </button>
+        </footer>
+      </article>
+      <div class="sliver bottom" aria-hidden="true">
+        <span>{{ ar ? 'هالة منصور · واتساب' : 'Hala Mansour · WhatsApp' }}</span><span
+          class="num"
+          >{{ ar ? '٢١ مليون' : '21M' }}</span
+        >
+      </div>
+    </div>
+
+    <div class="hero-foot">
+      <p class="hero-sub">{{ 'landing.heroSub' | t }}</p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" routerLink="/signup">{{ 'landing.heroCta' | t }}</a>
+        <a class="btn btn-quiet" routerLink="/login"
+          >{{ 'landing.heroDemo' | t }}<app-icon name="arrow" [size]="18"
+        /></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Showcase: output index + live sheet ─────────────────────────────── -->
+  <section class="showcase" id="product" aria-labelledby="showcase-title">
+    <h2 id="showcase-title" class="sr-only">{{ 'landing.showcaseTitle' | t }}</h2>
+    <div class="outputs" role="tablist" [attr.aria-label]="'landing.showcaseTitle' | t" data-reveal>
+      @for (o of outputs; track o) {
+        <button
+          type="button"
+          role="tab"
+          [id]="'tab-' + o"
+          [attr.aria-selected]="output() === o"
+          [attr.aria-controls]="'panel-out'"
+          (click)="output.set(o)"
+          (focus)="output.set(o)"
+        >
+          {{ outputKey[o] | t }}
+        </button>
+      }
+    </div>
+    <div
+      class="stage"
+      id="panel-out"
+      role="tabpanel"
+      [attr.aria-labelledby]="'tab-' + output()"
+      data-reveal
+      style="--i: 1"
+    >
+      @switch (output()) {
+        @case ('lead') {
+          <article class="sheet sheet-lead" data-ui>
+            <header class="sh-head">
+              <span class="lc-av big" aria-hidden="true">{{ ar ? 'ر ع' : 'RA' }}</span>
+              <div>
+                <strong>{{ ar ? 'رانيا عبد الرحمن' : 'Rania Abdelrahman' }}</strong><span
+                  class="ltr"
+                  >0100 482 7731</span
+                >
+              </div>
+              <span class="badge badge-accent">{{ 'stages.viewing' | t }}</span>
+            </header>
+            <div class="sh-actions">
+              <span class="btn btn-wa btn-sm"
+                ><app-icon name="chat" [size]="16" />{{ 'lead.whatsapp' | t }}</span
+              ><span class="btn btn-quiet btn-sm"
+                ><app-icon name="phone" [size]="16" />{{ 'lead.call' | t }}</span
+              >
+            </div>
+            <dl class="sh-facts">
+              <div>
+                <dt>{{ 'lead.budget' | t }}</dt>
+                <dd class="num">{{ ar ? '١٨ – ٢٢ مليون ج.م' : '18 – 22M EGP' }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'lead.source' | t }}</dt>
+                <dd>{{ 'sources.property-finder' | t }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'lead.interested' | t }}</dt>
+                <dd>{{ ar ? 'تاون هاوس في أليجريا' : 'Townhouse in Allegria' }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'lead.followUp' | t }}</dt>
+                <dd>{{ 'common.tomorrow' | t }}, 11:00</dd>
+              </div>
+            </dl>
+            <ol class="sh-timeline">
+              <li>
+                <strong>{{ ar ? 'معاينة محجوزة' : 'Viewing booked' }}</strong><span>{{
+                  ar ? 'عمر حجازي · منذ ٣ ساعات' : 'Omar Hegazy · 3h ago'
+                }}</span>
+              </li>
+              <li>
+                <strong>{{
+                  ar
+                    ? 'مكالمة: تفضّل الحديقة الخلفية، عندها طفلين'
+                    : 'Call: prefers a back garden, has two kids'
+                }}</strong><span>{{ ar ? 'عمر حجازي · أمس' : 'Omar Hegazy · yesterday' }}</span>
+              </li>
+              <li>
+                <strong>{{
+                  ar ? 'عميل وارد من بروبرتي فايندر' : 'Lead captured from Property Finder'
+                }}</strong><span>{{ ar ? 'منذ يومين' : '2d ago' }}</span>
+              </li>
+            </ol>
+          </article>
+        }
+        @case ('wa') {
+          <article class="sheet sheet-wa" data-ui>
+            <header class="wa-head">
+              <span class="lc-av" aria-hidden="true">{{ ar ? 'ط ع' : 'TA' }}</span>
+              <div>
+                <strong>{{ ar ? 'طارق عزت' : 'Tarek Ezzat' }}</strong><span class="ltr"
+                  >+20 112 904 5531</span
+                >
+              </div>
+            </header>
+            <div class="wa-body">
+              <p class="bub in">
+                {{
+                  ar
+                    ? 'السلام عليكم، شفت إعلان الشاليه في مراسي. لسه متاح؟'
+                    : 'Hello, I saw the Marassi chalet ad. Is it still available?'
+                }}<span class="time num">21:02</span>
+              </p>
+              <p class="bub out">
+                {{
+                  ar
+                    ? 'أهلًا طارق، معك أحمد من دار النيل. بخصوص شاليه مراسي (AQ-1067) — متاح، وفيه معاينة يوم الجمعة. أحجزلك؟'
+                    : 'Hi Tarek, this is Ahmed from Dar El Nil. About the Marassi chalet (AQ-1067) — it’s available and we’re viewing on Friday. Shall I book you in?'
+                }}<span class="time num">21:06 ✓✓</span>
+              </p>
+              <p class="bub in">
+                {{ ar ? 'تمام، الجمعة الساعة ١٢' : 'Great, Friday at 12'
+                }}<span class="time num">21:09</span>
+              </p>
+            </div>
+            <p class="wa-log">
+              <app-icon name="check" [size]="16" />{{
+                ar
+                  ? 'سُجّلت المتابعة على العميل تلقائيًا'
+                  : 'Follow-up logged on the lead automatically'
+              }}
+            </p>
+          </article>
+        }
+        @case ('viewing') {
+          <article class="sheet sheet-slip" data-ui>
+            <header class="slip-head">
+              <app-logo [wordmark]="false" [size]="28" />
+              <div>
+                <strong>{{ ar ? 'إيصال معاينة' : 'Viewing slip' }}</strong><span class="num"
+                  >V-2291</span
+                >
+              </div>
+            </header>
+            <dl class="slip-grid">
+              <div>
+                <dt>{{ 'viewings.form.date' | t }}</dt>
+                <dd>{{ ar ? 'الجمعة ١٢ ديسمبر' : 'Fri 12 Dec' }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'viewings.form.time' | t }}</dt>
+                <dd class="num">12:00 · 45 {{ ar ? 'دقيقة' : 'min' }}</dd>
+              </div>
+              <div class="w">
+                <dt>{{ 'viewings.form.listing' | t }}</dt>
+                <dd>
+                  {{
+                    ar
+                      ? 'شاليه على اللاجون في مراسي · AQ-1067'
+                      : 'Lagoon-front chalet in Marassi · AQ-1067'
+                  }}
+                </dd>
+              </div>
+              <div>
+                <dt>{{ 'viewings.form.lead' | t }}</dt>
+                <dd>{{ ar ? 'طارق عزت' : 'Tarek Ezzat' }}</dd>
+              </div>
+              <div>
+                <dt>{{ 'lead.agent' | t }}</dt>
+                <dd>{{ ar ? 'أحمد طارق' : 'Ahmed Tarek' }}</dd>
+              </div>
+            </dl>
+            <div class="slip-out">
+              <span class="btn btn-quiet btn-sm"
+                ><app-icon name="check" [size]="16" />{{ 'viewings.markDone' | t }}</span
+              ><span class="btn btn-ghost btn-sm">{{ 'viewings.markNoShow' | t }}</span>
+            </div>
+          </article>
+        }
+        @case ('sheet') {
+          <article class="sheet sheet-listing" data-ui>
+            <app-elevation
+              type="villa"
+              [seed]="2207"
+              [dark]="theme.resolved() === 'dark'"
+              class="sl-art"
+              [label]="ar ? 'فيلا ناصية في بالم هيلز' : 'Corner villa in Palm Hills'"
+            />
+            <div class="sl-body">
+              <span class="sl-ref num">AQ-1058 · {{ 'purpose.sale' | t }}</span>
+              <strong class="sl-title">{{
+                ar ? 'فيلا ناصية في بالم هيلز أكتوبر' : 'Corner villa in Palm Hills October'
+              }}</strong>
+              <span class="sl-price num">{{ i18n.money(34_750_000) }}</span>
+              <ul class="sl-specs">
+                <li>412 {{ 'common.m2' | t }}</li>
+                <li>{{ 'common.beds' | t: { n: i18n.num(5) } }}</li>
+                <li>{{ 'finishing.full' | t }}</li>
+                <li>{{ 'listings.ready' | t }}</li>
+              </ul>
+              <span class="sl-leads">{{
+                ar
+                  ? '٦ عملاء مهتمين · ٢ معاينة هذا الأسبوع'
+                  : '6 interested leads · 2 viewings this week'
+              }}</span>
+            </div>
+          </article>
+        }
+      }
+    </div>
+  </section>
+
+  <!-- ── Features: small proof beside text ───────────────────────────────── -->
+  <section class="features" aria-labelledby="features-title">
+    <h2 id="features-title" class="sec-title" data-reveal>{{ 'landing.featuresTitle' | t }}</h2>
+
+    <div class="mod" data-reveal>
+      <div class="proof" data-ui>
+        <ul class="route">
+          <li>
+            <span>{{ ar ? 'ياسمين فوزي' : 'Yasmin Fawzy' }}</span><span class="num">{{
+              ar ? '١١ مفتوح' : '11 open'
+            }}</span>
+          </li>
+          <li>
+            <span>{{ ar ? 'عمر حجازي' : 'Omar Hegazy' }}</span><span class="num">{{
+              ar ? '٩ مفتوح' : '9 open'
+            }}</span>
+          </li>
+          <li class="next">
+            <span>{{ ar ? 'سلمى رجب' : 'Salma Ragab' }}</span><span class="badge badge-accent">{{
+              ar ? 'التالي ← ٦ مفتوح' : 'Next → 6 open'
+            }}</span>
+          </li>
+        </ul>
+      </div>
+      <div class="mod-text">
+        <h3>{{ 'landing.f1t' | t }}</h3>
+        <p>{{ 'landing.f1a' | t }}</p>
+        <p>{{ 'landing.f1b' | t }}</p>
+      </div>
+    </div>
+
+    <div class="mod" data-reveal>
+      <div class="proof" data-ui>
+        <div class="seg role-seg" role="group" aria-label="Role">
+          <button
+            type="button"
+            [attr.aria-pressed]="roleView() === 'agent'"
+            (click)="roleView.set('agent')"
+          >
+            {{ 'roles.agent' | t }}
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="roleView() === 'admin'"
+            (click)="roleView.set('admin')"
+          >
+            {{ 'roles.admin' | t }}
+          </button>
+        </div>
+        <p class="role-count">
+          <strong class="num">{{ roleView() === 'agent' ? i18n.num(12) : i18n.num(74) }}</strong>
+          {{ 'nav.leads' | t }}
+        </p>
+        <p class="role-cap">
+          {{
+            roleView() === 'agent'
+              ? ar
+                ? 'عملاء ياسمين فقط'
+                : 'Only Yasmin’s leads'
+              : ar
+                ? 'كل الشركة · إعادة إسناد بضغطة'
+                : 'The whole brokerage · reassign in one click'
+          }}
+        </p>
+      </div>
+      <div class="mod-text">
+        <h3>{{ 'landing.f2t' | t }}</h3>
+        <p>{{ 'landing.f2a' | t }}</p>
+        <p>{{ 'landing.f2b' | t }}</p>
+      </div>
+    </div>
+
+    <div class="mod" data-reveal>
+      <div class="proof bilingual" data-ui>
+        <p dir="ltr" lang="en"><strong>Negotiation</strong><span class="num">12.4M EGP</span></p>
+        <p dir="rtl" lang="ar"><strong>تفاوض</strong><span>١٢٫٤ مليون ج.م</span></p>
+      </div>
+      <div class="mod-text">
+        <h3>{{ 'landing.f3t' | t }}</h3>
+        <p>{{ 'landing.f3a' | t }}</p>
+        <p>{{ 'landing.f3b' | t }}</p>
+      </div>
+    </div>
+
+    <div class="mod" data-reveal>
+      <div class="proof week" data-ui>
+        @for (d of weekDays; track d.en) {
+          <span class="wd"
+            ><span>{{ ar ? d.ar : d.en }}</span>
+            @for (x of d.slots; track $index) {
+              <i [class.done]="x"></i>
+            }
+          </span>
+        }
+      </div>
+      <div class="mod-text">
+        <h3>{{ 'landing.f4t' | t }}</h3>
+        <p>{{ 'landing.f4a' | t }}</p>
+        <p>{{ 'landing.f4b' | t }}</p>
+      </div>
+    </div>
+
+    <div class="mod" data-reveal>
+      <div class="proof kpi" data-ui>
+        <span class="k-l">{{ 'overview.kPipeline' | t }}</span>
+        <span class="k-v num">{{ i18n.money(158_750_000, true) }}</span>
+        <span class="k-bars" aria-hidden="true"
+          ><i style="height: 40%"></i><i style="height: 55%"></i><i style="height: 48%"></i
+          ><i style="height: 70%"></i><i style="height: 62%"></i
+          ><i class="now" style="height: 88%"></i
+        ></span>
+      </div>
+      <div class="mod-text">
+        <h3>{{ 'landing.f5t' | t }}</h3>
+        <p>{{ 'landing.f5a' | t }}</p>
+        <p>{{ 'landing.f5b' | t }}</p>
+      </div>
+    </div>
+
+    <div class="mod" data-reveal>
+      <div class="proof unit" data-ui>
+        <app-elevation
+          type="apartment"
+          [seed]="1046"
+          [dark]="theme.resolved() === 'dark'"
+          class="u-art"
+        />
+        <span class="u-text"
+          ><strong>{{ ar ? 'شقة مشمسة في هايد بارك' : 'Bright apartment in Hyde Park' }}</strong
+          ><span class="btn btn-primary btn-sm">{{ 'portal.enquire' | t }}</span></span
+        >
+      </div>
+      <div class="mod-text">
+        <h3>{{ 'landing.f6t' | t }}</h3>
+        <p>{{ 'landing.f6a' | t }}</p>
+        <p>{{ 'landing.f6b' | t }}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── How it works: one card, four fields ─────────────────────────────── -->
+  <section class="how" aria-labelledby="how-title">
+    @for (n of [1, 2, 3, 4]; track n) {
+      <div class="field-col" [class]="'field-col f' + n" data-reveal [style.--i]="n - 1">
+        @if (n === 1) {
+          <h2 id="how-title" class="how-title">{{ 'landing.howTitle' | t }}</h2>
+        }
+        <div class="mini" data-ui>
+          <div class="mini-top">
+            <strong>{{ ar ? 'دينا فتحي' : 'Dina Fathy' }}</strong><span
+              class="badge"
+              [class.badge-won]="n === 4"
+              [class.badge-accent]="n === 2 || n === 3"
+              [class.badge-warn]="n === 1"
+              >{{ 'stages.' + ['new', 'contacted', 'viewing', 'won'][n - 1] | t }}</span
+            >
+          </div>
+          <span class="mini-what">{{ ar ? 'ميفيدا · ٣ غرف' : 'Mivida · 3 bed' }}</span>
+          @if (n >= 2) {
+            <span class="mini-row"
+              ><i class="dot"></i
+              >{{ ar ? 'ياسمين فوزي · متابعة غدًا' : 'Yasmin Fawzy · follow-up tomorrow' }}</span
+            >
+          }
+          @if (n >= 3) {
+            <span class="mini-row"
+              ><i class="dot"></i
+              >{{ ar ? 'معاينة السبت ١١:٠٠ · تمت' : 'Viewing Sat 11:00 · done' }}</span
+            >
+          }
+          @if (n === 4) {
+            <span class="mini-total num">{{ i18n.money(12_400_000, true) }}</span>
+          }
+        </div>
+        <p class="how-line">{{ 'landing.how' + n | t }}</p>
+      </div>
+    }
+  </section>
+
+  <!-- ── Market proof ────────────────────────────────────────────────────── -->
+  <section class="market" aria-labelledby="market-title">
+    <div class="market-text" data-reveal>
+      <h2 id="market-title" class="sec-title">{{ 'landing.proofTitle' | t }}</h2>
+      <p class="market-body">{{ 'landing.proofBody' | t }}</p>
+      <dl class="stats">
+        <div>
+          <dt>{{ 'landing.proofStat1' | t }}</dt>
+          <dd class="num">{{ i18n.num(8) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'landing.proofStat2' | t }}</dt>
+          <dd class="num">{{ i18n.num(7) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'landing.proofStat3' | t }}</dt>
+          <dd class="num">{{ i18n.num(2) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'landing.proofStat4' | t }}</dt>
+          <dd class="num">{{ i18n.num(3) }}</dd>
+        </div>
+      </dl>
+    </div>
+    <div class="skyline" data-reveal style="--i: 1">
+      <figure class="a">
+        <app-elevation type="office" [seed]="88" [dark]="theme.resolved() === 'dark'" class="sk" />
+        <figcaption>{{ 'districts.new-capital' | t }}</figcaption>
+      </figure>
+      <figure>
+        <app-elevation type="villa" [seed]="512" [dark]="theme.resolved() === 'dark'" class="sk" />
+        <figcaption>{{ 'districts.sheikh-zayed' | t }}</figcaption>
+      </figure>
+      <figure>
+        <app-elevation type="chalet" [seed]="903" [dark]="theme.resolved() === 'dark'" class="sk" />
+        <figcaption>{{ 'districts.north-coast' | t }}</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ── Pricing: plan names, one live figure ────────────────────────────── -->
+  <section class="pricing" id="pricing" aria-labelledby="pricing-title">
+    <h2 id="pricing-title" class="sr-only">{{ 'landing.pricingCaption' | t }}</h2>
+    <div class="plans" role="tablist" [attr.aria-label]="'landing.pricingCaption' | t" data-reveal>
+      @for (p of plans; track p) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="plan() === p"
+          (click)="plan.set(p)"
+          (focus)="plan.set(p)"
+        >
+          <span class="pdot" aria-hidden="true"></span>{{ planKey[p] | t }}
+        </button>
+      }
+    </div>
+    <div class="price-stage" role="tabpanel" data-reveal style="--i: 1">
+      <div class="toggles">
+        <div class="seg" role="group" aria-label="Currency">
+          <button
+            type="button"
+            [attr.aria-pressed]="currency() === 'egp'"
+            (click)="currency.set('egp')"
+          >
+            {{ ar ? 'ج.م' : 'EGP' }}
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="currency() === 'usd'"
+            (click)="currency.set('usd')"
+          >
+            USD
+          </button>
+        </div>
+        <div class="seg" role="group" aria-label="Billing">
+          <button type="button" [attr.aria-pressed]="!yearly()" (click)="yearly.set(false)">
+            {{ 'landing.monthly' | t }}
+          </button>
+          <button type="button" [attr.aria-pressed]="yearly()" (click)="yearly.set(true)">
+            {{ 'landing.annual' | t }}
+          </button>
+        </div>
+      </div>
+      <p class="figure num" aria-live="polite">
+        {{ price()
+        }}<span class="per"
+          >{{ currency() === 'egp' ? ('common.egp' | t) : '' }} {{ 'landing.perMonth' | t }}</span
+        >
+      </p>
+      <p class="billing">{{ (yearly() ? 'landing.billedAnnual' : 'landing.billedMonthly') | t }}</p>
+      <p class="plan-body">{{ planBody[plan()] | t }}</p>
+      <a class="btn btn-primary plan-btn" routerLink="/signup">{{
+        'landing.choose' | t: { plan: (planKey[plan()] | t) }
+      }}</a>
+    </div>
+  </section>
+
+  <!-- ── FAQ: accordion of filled tiles ──────────────────────────────────── -->
+  <section class="faq" id="faq" aria-labelledby="faq-title">
+    <h2 id="faq-title" class="faq-title" data-reveal>{{ 'landing.faqTitle' | t }}</h2>
+    <div class="tiles">
+      @for (n of faqs; track n) {
+        <details name="faq" class="tile" data-reveal [style.--i]="n % 4" [open]="n === 1">
+          <summary>
+            <span>{{ 'landing.q' + n | t }}</span>
+            <span class="plus" aria-hidden="true"><i></i><i class="v"></i></span>
+          </summary>
+          <p>{{ 'landing.a' + n | t }}</p>
+        </details>
+      }
+    </div>
+  </section>
+
+  <!-- ── CTA: first step, already open ───────────────────────────────────── -->
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="cta-text" data-reveal>
+      <h2 id="cta-title" class="cta-title">{{ 'landing.ctaTitle' | t }}</h2>
+      <p>{{ 'landing.ctaBody' | t }}</p>
+    </div>
+    <form class="dialog" data-ui (ngSubmit)="startTrial()" data-reveal style="--i: 1">
+      <h3>{{ 'landing.ctaDialog' | t }}</h3>
+      <label class="field">
+        <span>{{ 'landing.ctaField' | t }}</span>
+        <input
+          class="input"
+          name="brokerage"
+          [placeholder]="'landing.ctaExample' | t"
+          [ngModel]="brokerageName()"
+          (ngModelChange)="brokerageName.set($event)"
+          autocomplete="organization"
+        />
+      </label>
+      <div class="field">
+        <span class="label" id="team-size">{{ 'landing.ctaTeam' | t }}</span>
+        <div class="seg" role="group" aria-labelledby="team-size">
+          <button
+            type="button"
+            [attr.aria-pressed]="teamSize() === 'solo'"
+            (click)="teamSize.set('solo')"
+          >
+            {{ 'landing.ctaSolo' | t }}
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="teamSize() === 'team'"
+            (click)="teamSize.set('team')"
+          >
+            {{ 'landing.ctaTeamOpt' | t }}
+          </button>
+        </div>
+      </div>
+      <button class="btn btn-primary full" type="submit">
+        {{ 'landing.ctaButton' | t }}<app-icon name="arrow" [size]="18" />
+      </button>
+    </form>
+  </section>
+</main>
+
+<footer class="foot">
+  <span class="f-what">{{ 'landing.footerWhat' | t }}</span>
+  <span class="f-links">
+    <a href="#product">{{ 'landing.navProduct' | t }}</a>
+    <a href="#pricing">{{ 'landing.navPricing' | t }}</a>
+    <a routerLink="/listings">{{ 'landing.navPortal' | t }}</a>
+    <a href="https://elevate.gt.tc" rel="noopener">Elevate</a>
+  </span>
+  <span class="f-legal">{{ 'common.copyright' | t }}</span>
+</footer>

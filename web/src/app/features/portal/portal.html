@@ -1,0 +1,203 @@
+<header class="bar">
+  <a routerLink="/listings" class="brand">
+    <app-logo [wordmark]="false" />
+    <span>{{ bName() }}</span>
+  </a>
+  <nav class="links">
+    <button
+      class="icon-btn"
+      type="button"
+      (click)="i18n.toggle()"
+      [attr.aria-label]="'common.languageLabel' | t"
+    >
+      <app-icon name="globe" />
+    </button>
+    <button
+      class="icon-btn"
+      type="button"
+      (click)="theme.toggle()"
+      [attr.aria-label]="'common.theme' | t"
+    >
+      <app-icon [name]="theme.resolved() === 'dark' ? 'sun' : 'moon'" />
+    </button>
+    <a class="btn btn-quiet btn-sm" routerLink="/login">{{ 'portal.staff' | t }}</a>
+  </nav>
+</header>
+
+<main id="main" class="portal">
+  <section class="intro">
+    <h1>{{ 'portal.title' | t }}</h1>
+    <p class="sub">
+      {{ 'portal.sub' | t: { count: i18n.num(listings().length), brokerage: bName() } }}
+    </p>
+  </section>
+
+  <div class="filters" role="group" [attr.aria-label]="'portal.filters' | t">
+    <div class="chips">
+      <button
+        type="button"
+        class="chip"
+        [attr.aria-pressed]="district() === ''"
+        (click)="district.set('')"
+      >
+        {{ 'listings.allDistricts' | t }}
+      </button>
+      @for (d of districts; track d) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="district() === d"
+          (click)="district.set(d)"
+        >
+          {{ 'districts.' + d | t }}
+        </button>
+      }
+    </div>
+    <div class="seg">
+      <button type="button" [attr.aria-pressed]="purpose() === ''" (click)="purpose.set('')">
+        {{ 'common.all' | t }}
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="purpose() === 'sale'"
+        (click)="purpose.set('sale')"
+      >
+        {{ 'purpose.sale' | t }}
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="purpose() === 'rent'"
+        (click)="purpose.set('rent')"
+      >
+        {{ 'purpose.rent' | t }}
+      </button>
+    </div>
+  </div>
+
+  @switch (status()) {
+    @case ('loading') {
+      <div class="grid" aria-busy="true">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="skeleton" style="height: 380px"></div>
+        }
+      </div>
+    }
+    @case ('error') {
+      <app-error-state (retry)="load()" />
+    }
+    @default {
+      @if (filtered().length) {
+        <ul class="grid stagger">
+          @for (l of filtered(); track l.id) {
+            <li class="unit">
+              <app-elevation
+                class="art"
+                [type]="l.type"
+                [seed]="l.art"
+                [dark]="theme.resolved() === 'dark'"
+                [label]="title(l)"
+              />
+              <div class="body">
+                <p class="meta">
+                  <span>{{ 'types.' + l.type | t }} · {{ 'purpose.' + l.purpose | t }}</span
+                  ><span class="num">{{ l.ref }}</span>
+                </p>
+                <h2>{{ title(l) }}</h2>
+                <p class="where">
+                  <app-icon name="pin" [size]="15" />{{ i18n.isAr() ? l.compoundAr : l.compound }},
+                  {{ 'districts.' + l.district | t }}
+                </p>
+                <ul class="specs">
+                  <li>{{ i18n.num(l.area) }} {{ 'common.m2' | t }}</li>
+                  @if (l.beds) {
+                    <li>{{ 'common.beds' | t: { n: i18n.num(l.beds) } }}</li>
+                  }
+                  <li>{{ 'finishing.' + l.finishing | t }}</li>
+                  <li>
+                    {{
+                      l.deliveryYear
+                        ? ('listings.delivery'
+                          | t: { year: i18n.num(l.deliveryYear, { useGrouping: false }) })
+                        : ('listings.ready' | t)
+                    }}
+                  </li>
+                </ul>
+                <div class="foot">
+                  <p class="price num">
+                    {{ i18n.money(l.price) }}
+                    @if (l.purpose === 'rent') {
+                      <small> {{ 'common.perMonth' | t }}</small>
+                    }
+                  </p>
+                  <button class="btn btn-primary btn-sm" type="button" (click)="enquire(l)">
+                    {{ 'portal.enquire' | t }}
+                  </button>
+                </div>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-empty
+          icon="listings"
+          [heading]="'listings.emptyTitle' | t"
+          [body]="'listings.emptyBody' | t"
+        />
+      }
+    }
+  }
+</main>
+
+<footer class="pfoot">
+  <span>{{ bName() }}</span>
+  <a routerLink="/">{{ 'landing.footerWhat' | t }}</a>
+  <span>{{ 'common.copyright' | t }}</span>
+</footer>
+
+<app-sheet [(open)]="open" [heading]="'portal.enquireTitle' | t: { ref: selected()?.ref ?? '' }">
+  @if (sentTo()) {
+    <div class="sent rise" role="status">
+      <span class="ok"><app-icon name="check" [size]="28" [stroke]="2" /></span>
+      <p>{{ 'portal.sent' | t: { agent: sentTo() } }}</p>
+      <button class="btn btn-quiet" type="button" (click)="open.set(false)">
+        {{ 'common.close' | t }}
+      </button>
+    </div>
+  } @else {
+    @if (selected(); as l) {
+      <p class="enq-sub">
+        {{ title(l) }} · <span class="num">{{ i18n.money(l.price, true) }}</span>
+      </p>
+    }
+    <p class="hint" style="margin-bottom: 16px">{{ 'portal.enquireBody' | t }}</p>
+    <form [formGroup]="form" (ngSubmit)="send()" novalidate class="enq">
+      <label class="field"
+        ><span>{{ 'leads.form.name' | t }}</span
+        ><input class="input" formControlName="name" autocomplete="name"
+      /></label>
+      <label class="field">
+        <span>{{ 'leads.form.phone' | t }}</span>
+        <input
+          class="input ltr"
+          formControlName="phone"
+          inputmode="tel"
+          autocomplete="tel"
+          placeholder="010 1234 5678"
+          aria-describedby="pp-hint"
+          [attr.aria-invalid]="form.controls.phone.invalid && form.controls.phone.touched"
+        />
+        <span class="hint" id="pp-hint">{{ 'leads.form.phoneHint' | t }}</span>
+      </label>
+      <label class="field"
+        ><span>{{ 'portal.message' | t }}</span
+        ><textarea class="input" rows="3" formControlName="message"></textarea>
+      </label>
+      @if (error()) {
+        <p class="error-text" role="alert">{{ error() }}</p>
+      }
+      <button class="btn btn-primary" type="submit" [disabled]="busy()">
+        {{ (busy() ? 'common.saving' : 'portal.send') | t }}
+      </button>
+    </form>
+  }
+</app-sheet>

@@ -1,0 +1,134 @@
+<div class="ob">
+  <header class="top">
+    <app-logo />
+    <button
+      class="icon-btn"
+      type="button"
+      (click)="i18n.toggle()"
+      [attr.aria-label]="'common.languageLabel' | t"
+    >
+      <app-icon name="globe" />
+    </button>
+  </header>
+
+  <main id="main" class="wrap">
+    <p class="step-label">{{ 'onboarding.step' | t: { n: i18n.num(step()) } }}</p>
+    <div
+      class="progress"
+      role="progressbar"
+      aria-valuemin="1"
+      aria-valuemax="3"
+      [attr.aria-valuenow]="step()"
+    >
+      <span [style.width.%]="(step() / 3) * 100"></span>
+    </div>
+
+    @switch (step()) {
+      @case (1) {
+        <section class="panel rise" aria-labelledby="s1">
+          <h1 id="s1">{{ 'onboarding.title' | t: { name: name() } }}</h1>
+          <p class="lead">{{ 'onboarding.s1Body' | t }}</p>
+          <div class="form-grid">
+            <label class="field span-2"
+              ><span>{{ 'auth.brokerage' | t }}</span
+              ><input class="input" [ngModel]="name()" (ngModelChange)="name.set($event)"
+            /></label>
+            <label class="field"
+              ><span>{{ 'onboarding.city' | t }}</span
+              ><input class="input" [ngModel]="city()" (ngModelChange)="city.set($event)"
+            /></label>
+            <label class="field"
+              ><span>{{ 'onboarding.commission' | t }}</span
+              ><input
+                class="input ltr num"
+                type="number"
+                step="0.25"
+                [ngModel]="commission()"
+                (ngModelChange)="commission.set($event)"
+            /></label>
+          </div>
+        </section>
+      }
+      @case (2) {
+        <section class="panel rise" aria-labelledby="s2">
+          <h1 id="s2">{{ 'onboarding.s2' | t }}</h1>
+          <p class="lead">{{ 'onboarding.s2Body' | t }}</p>
+          <div class="districts" role="group" aria-labelledby="s2">
+            @for (d of districts; track d) {
+              <button
+                type="button"
+                class="d"
+                [attr.aria-pressed]="picked().includes(d)"
+                (click)="toggle(d)"
+              >
+                <span class="tick"><app-icon name="check" [size]="16" [stroke]="2.2" /></span>
+                {{ 'districts.' + d | t }}
+              </button>
+            }
+          </div>
+        </section>
+      }
+      @case (3) {
+        <section class="panel rise" aria-labelledby="s3">
+          <h1 id="s3">{{ 'onboarding.s3' | t }}</h1>
+          <p class="lead">{{ 'onboarding.s3Body' | t }}</p>
+          <div class="tpl">
+            <div class="fields">
+              <label class="field"
+                ><span>{{ 'onboarding.templateEn' | t }}</span
+                ><textarea
+                  class="input"
+                  dir="ltr"
+                  rows="4"
+                  [ngModel]="tplEn()"
+                  (ngModelChange)="tplEn.set($event)"
+                ></textarea>
+              </label>
+              <label class="field"
+                ><span>{{ 'onboarding.templateAr' | t }}</span
+                ><textarea
+                  class="input"
+                  dir="rtl"
+                  lang="ar"
+                  rows="4"
+                  [ngModel]="tplAr()"
+                  (ngModelChange)="tplAr.set($event)"
+                ></textarea>
+              </label>
+            </div>
+            <div class="phone" aria-live="polite">
+              <span class="label">{{ 'onboarding.preview' | t }}</span>
+              <div class="chat">
+                <p class="bubble">{{ preview() }}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      }
+    }
+
+    <div class="nav">
+      @if (step() > 1) {
+        <button class="btn btn-ghost" type="button" (click)="step.set(step() - 1)">
+          {{ 'common.back' | t }}
+        </button>
+      } @else {
+        <span></span>
+      }
+      @if (step() < 3) {
+        <button
+          class="btn btn-primary"
+          type="button"
+          (click)="step.set(step() + 1)"
+          [disabled]="step() === 2 && !picked().length"
+        >
+          {{ 'common.next' | t }}<app-icon name="arrow" [size]="18" />
+        </button>
+      } @else {
+        <button class="btn btn-primary" type="button" (click)="finish()" [disabled]="busy()">
+          {{ 'onboarding.finish' | t }}<app-icon name="arrow" [size]="18" />
+        </button>
+      }
+    </div>
+  </main>
+</div>

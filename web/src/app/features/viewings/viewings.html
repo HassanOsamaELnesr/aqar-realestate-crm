@@ -1,0 +1,101 @@
+<div class="page wide">
+  <header class="page-head">
+    <div>
+      <h1 class="page-title">{{ 'viewings.title' | t }}</h1>
+      <p class="page-sub">
+        {{ 'viewings.sub' | t: { count: i18n.num(weekCount()) } }} · {{ range() }}
+      </p>
+    </div>
+    <div class="page-actions">
+      <div class="weeknav" role="group">
+        <button
+          class="icon-btn"
+          type="button"
+          (click)="offset.set(offset() - 1)"
+          [attr.aria-label]="'viewings.prev' | t"
+        >
+          <app-icon name="chevron" class="back" />
+        </button>
+        <button
+          class="btn btn-quiet btn-sm"
+          type="button"
+          (click)="offset.set(0)"
+          [disabled]="offset() === 0"
+        >
+          {{ 'viewings.thisWeek' | t }}
+        </button>
+        <button
+          class="icon-btn"
+          type="button"
+          (click)="offset.set(offset() + 1)"
+          [attr.aria-label]="'viewings.nextW' | t"
+        >
+          <app-icon name="chevron" />
+        </button>
+      </div>
+      <button class="btn btn-primary" type="button" (click)="formOpen.set(true)">
+        <app-icon name="plus" [size]="18" />{{ 'viewings.book' | t }}
+      </button>
+    </div>
+  </header>
+
+  <div class="week">
+    @for (d of days(); track d.key) {
+      <section
+        class="day"
+        [class.today]="d.key === todayKey"
+        [attr.aria-label]="i18n.date(d.date, { weekday: 'long', day: 'numeric', month: 'long' })"
+      >
+        <header class="day-head">
+          <span class="dow">{{ i18n.date(d.date, { weekday: 'short' }) }}</span>
+          <span class="dom num">{{ i18n.date(d.date, { day: 'numeric' }) }}</span>
+        </header>
+        <ol class="slots stagger">
+          @for (v of d.items; track v.id) {
+            @let lead = store.leadsById().get(v.leadId);
+            @let listing = store.listingsById().get(v.listingId);
+            <li class="slot" [class]="'slot st-' + v.status">
+              <span class="time num"
+                >{{ i18n.time(v.at) }} ·
+                {{ 'viewings.form.minutes' | t: { n: i18n.num(v.durationMin) } }}</span
+              >
+              @if (lead) {
+                <a class="who" [routerLink]="['/app/leads', lead.id]">{{ lead.name }}</a>
+              }
+              <span class="where"
+                >{{ listing ? store.compoundName(listing) : '' }} · {{ listing?.ref }}</span
+              >
+              @if (auth.isManager()) {
+                <span class="agent">{{
+                  'viewings.with' | t: { agent: store.userName(v.agentId) }
+                }}</span>
+              }
+              @if (v.status === 'scheduled' && isPast(v)) {
+                <span class="acts">
+                  <button class="btn btn-quiet btn-sm" type="button" (click)="mark(v, 'done')">
+                    <app-icon name="check" [size]="16" />{{ 'viewings.markDone' | t }}
+                  </button>
+                  <button class="btn btn-ghost btn-sm" type="button" (click)="mark(v, 'no-show')">
+                    {{ 'viewings.markNoShow' | t }}
+                  </button>
+                </span>
+              } @else {
+                <span
+                  class="badge st"
+                  [class.badge-won]="v.status === 'done'"
+                  [class.badge-lost]="v.status === 'no-show'"
+                  [class.badge-accent]="v.status === 'scheduled'"
+                  >{{ 'viewingStatus.' + v.status | t }}</span
+                >
+              }
+            </li>
+          } @empty {
+            <li class="none">{{ 'viewings.empty' | t }}</li>
+          }
+        </ol>
+      </section>
+    }
+  </div>
+</div>
+
+<app-viewing-form [(open)]="formOpen" />

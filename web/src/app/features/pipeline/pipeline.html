@@ -1,0 +1,81 @@
+<div class="page wide">
+  <header class="page-head">
+    <div>
+      <h1 class="page-title">{{ 'pipeline.title' | t }}</h1>
+      <p class="page-sub">
+        {{
+          'pipeline.sub'
+            | t: { value: i18n.compact(openTotal().value), count: i18n.num(openTotal().count) }
+        }}
+      </p>
+    </div>
+    <div class="page-actions">
+      <button
+        class="btn btn-quiet"
+        type="button"
+        (click)="showClosed.set(!showClosed())"
+        [attr.aria-pressed]="showClosed()"
+      >
+        {{ (showClosed() ? 'pipeline.hideClosed' : 'pipeline.showClosed') | t }}
+      </button>
+    </div>
+  </header>
+
+  <div class="board" cdkDropListGroup [class.closed]="showClosed()">
+    @for (col of columns(); track col.stage) {
+      <section
+        class="col"
+        [attr.aria-labelledby]="'col-' + col.stage"
+        [class]="'col s-' + col.stage"
+      >
+        <header class="col-head">
+          <h2 [id]="'col-' + col.stage">
+            {{ 'stages.' + col.stage | t }}
+            <span class="n num">{{ i18n.num(col.items.length) }}</span>
+          </h2>
+          <span class="col-value num">{{ i18n.money(col.value, true) }}</span>
+        </header>
+        <div
+          class="list"
+          cdkDropList
+          [cdkDropListData]="col.stage"
+          (cdkDropListDropped)="drop($event)"
+          [attr.aria-label]="'stages.' + col.stage | t"
+        >
+          @for (l of col.items; track l.id) {
+            <article class="lead-card" cdkDrag [cdkDragData]="l" [class.late]="overdue(l)">
+              <div class="placeholder" *cdkDragPlaceholder></div>
+              <div class="top">
+                <a class="name" [routerLink]="['/app/leads', l.id]">{{ l.name }}</a>
+                <app-avatar [user]="store.usersById().get(l.agentId)" [size]="24" />
+              </div>
+              <p class="what">{{ listingLabel(l) }}</p>
+              <div class="bottom">
+                <span class="value num">{{ i18n.money(l.value, true) }}</span>
+                @if (overdue(l)) {
+                  <span class="badge badge-warn">{{ i18n.relative(l.nextFollowUpAt) }}</span>
+                } @else {
+                  <span class="src">{{ 'sources.' + l.source | t }}</span>
+                }
+              </div>
+              <label class="move">
+                <span class="sr-only">{{ 'pipeline.moveTo' | t }} {{ l.name }}</span>
+                <select
+                  class="move-select"
+                  [value]="l.stage"
+                  (change)="move(l, $any($event.target).value)"
+                >
+                  @for (s of allStages; track s) {
+                    <option [value]="s">{{ 'stages.' + s | t }}</option>
+                  }
+                </select>
+              </label>
+            </article>
+          } @empty {
+            <p class="empty">{{ 'pipeline.dropHere' | t }}</p>
+          }
+        </div>
+      </section>
+    }
+  </div>
+</div>

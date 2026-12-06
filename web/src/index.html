@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Aqar — CRM for Egyptian real-estate brokerages</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Aqar (عقار) is the Arabic-first CRM for Egyptian real-estate brokerages: listings, leads, WhatsApp follow-up, viewings and the deal pipeline in one place."
+    />
+    <meta name="theme-color" content="#eeecea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171816" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Aqar · عقار — Every enquiry gets an answer" />
+    <meta
+      property="og:description"
+      content="Bilingual CRM for Egyptian brokerages: leads, listings, WhatsApp follow-up, viewings and the deal pipeline."
+    />
+    <meta
+      property="og:image"
+      content="https://hassanosamaelnesr.github.io/aqar-realestate-crm/og.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="author" content="Hassan Osama Elnesr — Elevate" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <script>
+      // Apply saved theme/lang before first paint (no flash).
+      (function () {
+        try {
+          var t = localStorage.getItem('aqar.theme') || 'system';
+          var dark =
+            t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          var l = localStorage.getItem('aqar.lang') || (navigator.language || '').slice(0, 2);
+          if (l === 'ar') {
+            document.documentElement.lang = 'ar';
+            document.documentElement.dir = 'rtl';
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <app-root></app-root>
+    <noscript>Aqar needs JavaScript to run. / يحتاج عقار إلى تفعيل جافاسكربت.</noscript>
+  </body>
+</html>

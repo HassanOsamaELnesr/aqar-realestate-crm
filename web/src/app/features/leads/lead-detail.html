@@ -1,0 +1,219 @@
+@if (lead(); as l) {
+  <div class="detail">
+    <div class="contact">
+      <span class="ltr phone num">{{ phonePretty(l.phone) }}</span>
+      @if (l.email) {
+        <span class="ltr email">{{ l.email }}</span>
+      }
+    </div>
+
+    <div class="actions">
+      <a
+        class="btn btn-wa"
+        [href]="waUrl()"
+        target="_blank"
+        rel="noopener"
+        (click)="loggedWhatsapp()"
+      >
+        <app-icon name="chat" [size]="18" />{{ 'lead.whatsapp' | t }}
+      </a>
+      <a class="btn btn-quiet" [href]="'tel:+' + l.phone"
+        ><app-icon name="phone" [size]="18" />{{ 'lead.call' | t }}</a
+      >
+      <button class="btn btn-quiet" type="button" (click)="viewingOpen.set(true)">
+        <app-icon name="viewings" [size]="18" />{{ 'lead.schedule' | t }}
+      </button>
+    </div>
+
+    <section class="block">
+      <h3 class="label" id="stage-label">{{ 'lead.stage' | t }}</h3>
+      <div class="stages" role="radiogroup" aria-labelledby="stage-label">
+        @for (s of stages; track s; let i = $index) {
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="l.stage === s"
+            [class.passed]="stages.indexOf(l.stage) > i && l.stage !== 'lost'"
+            [class.won]="s === 'won' && l.stage === 'won'"
+            [class.lost]="s === 'lost' && l.stage === 'lost'"
+            (click)="setStage(s)"
+          >
+            {{ 'stages.' + s | t }}
+          </button>
+        }
+      </div>
+    </section>
+
+    <dl class="facts">
+      <div>
+        <dt>{{ 'lead.budget' | t }}</dt>
+        <dd class="num">{{ i18n.compact(l.budgetMin) }} – {{ i18n.money(l.budgetMax, true) }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'lead.value' | t }}</dt>
+        <dd class="num">{{ i18n.money(l.value) }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'lead.source' | t }}</dt>
+        <dd>{{ 'sources.' + l.source | t }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'lead.created' | t }}</dt>
+        <dd>{{ i18n.date(l.createdAt, { day: 'numeric', month: 'short', year: 'numeric' }) }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'lead.agent' | t }}</dt>
+        <dd>
+          @if (auth.isManager()) {
+            <label class="sr-only" for="reassign">{{ 'lead.reassign' | t }}</label>
+            <select
+              id="reassign"
+              class="input compact"
+              [ngModel]="l.agentId"
+              (ngModelChange)="reassign($event)"
+            >
+              @for (a of store.agents(); track a.id) {
+                <option [value]="a.id">{{ store.userName(a.id) }}</option>
+              }
+            </select>
+          } @else {
+            <span class="who"
+              ><app-avatar [user]="agent()" [size]="24" />{{ store.userName(l.agentId) }}</span
+            >
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>{{ 'lead.followUp' | t }}</dt>
+        <dd>
+          <span [class.overdue]="overdue()">{{ i18n.relative(l.nextFollowUpAt) }}</span>
+          <span class="chips">
+            <button type="button" class="chip" (click)="followUp(1)">
+              {{ 'lead.tomorrow' | t }}
+            </button>
+            <button type="button" class="chip" (click)="followUp(3)">{{ 'lead.in3' | t }}</button>
+            <button type="button" class="chip" (click)="followUp(7)">
+              {{ 'lead.nextWeek' | t }}
+            </button>
+          </span>
+        </dd>
+      </div>
+      @if (l.lostReason) {
+        <div class="wide">
+          <dt>{{ 'lead.lostReason' | t }}</dt>
+          <dd>{{ l.lostReason }}</dd>
+        </div>
+      }
+    </dl>
+
+    @if (listing(); as li) {
+      <section class="block">
+        <h3 class="label">{{ 'lead.interested' | t }}</h3>
+        <div class="listing">
+          <app-elevation
+            [type]="li.type"
+            [seed]="li.art"
+            class="thumb"
+            [label]="store.listingTitle(li)"
+          />
+          <div class="listing-text">
+            <span class="li-title">{{ store.listingTitle(li) }}</span>
+            <span class="li-meta"
+              >{{ li.ref }} · {{ 'districts.' + li.district | t }} · {{ i18n.num(li.area) }}
+              {{ 'common.m2' | t }}</span
+            >
+            <span class="li-price num"
+              >{{ i18n.money(li.price) }}
+              @if (li.purpose === 'rent') {
+                {{ 'common.perMonth' | t }}
+              }
+            </span>
+          </div>
+        </div>
+      </section>
+    }
+
+    @if (viewings().length) {
+      <section class="block">
+        <h3 class="label">{{ 'nav.viewings' | t }}</h3>
+        <ul class="viewings">
+          @for (v of viewings(); track v.id) {
+            <li>
+              <span class="num"
+                >{{ i18n.date(v.at, { weekday: 'short', day: 'numeric', month: 'short' }) }} ·
+                {{ i18n.time(v.at) }}</span
+              >
+              <span
+                class="badge"
+                [class.badge-won]="v.status === 'done'"
+                [class.badge-lost]="v.status === 'no-show'"
+                [class.badge-accent]="v.status === 'scheduled'"
+                >{{ 'viewingStatus.' + v.status | t }}</span
+              >
+              @if (v.feedback) {
+                <span class="fb">“{{ v.feedback }}”</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <section class="block">
+      <h3 class="label">{{ 'lead.timeline' | t }}</h3>
+      <form class="composer" (ngSubmit)="addNote()">
+        <label class="sr-only" for="composer">{{ 'lead.composer' | t }}</label>
+        <textarea
+          id="composer"
+          class="input"
+          rows="2"
+          name="draft"
+          [placeholder]="'lead.composer' | t"
+          [ngModel]="draft()"
+          (ngModelChange)="draft.set($event)"
+        ></textarea>
+        <div class="composer-row">
+          <div class="seg" role="group" [attr.aria-label]="'lead.logAs' | t">
+            @for (k of kinds; track k) {
+              <button type="button" [attr.aria-pressed]="kind() === k" (click)="kind.set(k)">
+                {{ 'noteKinds.' + k | t }}
+              </button>
+            }
+          </div>
+          <button
+            class="btn btn-primary btn-sm"
+            type="submit"
+            [disabled]="busy() || !draft().trim()"
+          >
+            {{ 'lead.add' | t }}
+          </button>
+        </div>
+      </form>
+      <ol class="timeline stagger">
+        @for (n of timeline(); track n.id) {
+          <li [class]="'k-' + n.kind">
+            <span class="t-icon"><app-icon [name]="noteIcon(n.kind)" [size]="16" /></span>
+            <div class="t-body">
+              <p>{{ noteText(n) }}</p>
+              <span class="t-meta"
+                >{{ store.userName(n.authorId) }} · {{ i18n.relative(n.at) }}</span
+              >
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+
+    @if (auth.isManager()) {
+      <div class="danger">
+        <button class="btn btn-ghost btn-sm del" type="button" (click)="remove()">
+          <app-icon name="trash" [size]="16" />{{ 'lead.deleteLead' | t }}
+        </button>
+      </div>
+    }
+  </div>
+
+  <app-viewing-form [(open)]="viewingOpen" [leadId]="l.id" />
+} @else {
+  <app-empty icon="leads" [body]="'lead.notFound' | t" />
+}

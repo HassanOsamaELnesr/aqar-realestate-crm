@@ -1,0 +1,133 @@
+<div class="shell" [class.menu-open]="menuOpen()">
+  <header class="topbar">
+    <button
+      class="icon-btn"
+      type="button"
+      (click)="menuOpen.set(true)"
+      [attr.aria-label]="'common.menu' | t"
+      aria-controls="sidebar"
+      [attr.aria-expanded]="menuOpen()"
+    >
+      <app-icon name="menu" />
+    </button>
+    <span class="topbar-title">{{ currentTitle() }}</span>
+    <a routerLink="/app" class="topbar-logo" aria-label="Aqar"
+      ><app-logo [wordmark]="false" [size]="30"
+    /></a>
+  </header>
+
+  <div class="scrim" (click)="menuOpen.set(false)" aria-hidden="true"></div>
+
+  <nav id="sidebar" class="sidebar" [attr.aria-label]="'nav.workspace' | t">
+    <div class="side-top">
+      <a routerLink="/app" class="ws">
+        <app-logo [wordmark]="false" [size]="32" />
+        <span class="ws-text">
+          <span class="ws-name">{{ brokerageName() || ('brand.name' | t) }}</span>
+          <span class="ws-plan">{{ 'nav.workspace' | t }} · {{ 'roles.' + auth.role() | t }}</span>
+        </span>
+      </a>
+      <button
+        class="icon-btn close-menu"
+        type="button"
+        (click)="menuOpen.set(false)"
+        [attr.aria-label]="'common.close' | t"
+      >
+        <app-icon name="close" />
+      </button>
+    </div>
+
+    <ul class="nav">
+      @for (item of visibleNav(); track item.path) {
+        <li>
+          <a
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: !!item.exact }"
+            ariaCurrentWhenActive="page"
+          >
+            <app-icon [name]="item.icon" [size]="18" />
+            <span>{{ item.key | t }}</span>
+            @if (item.badge && item.badge() > 0) {
+              <span class="count" [attr.aria-label]="item.badge() + ''">{{
+                i18n.num(item.badge())
+              }}</span>
+            }
+          </a>
+        </li>
+      }
+    </ul>
+
+    <a class="portal-link" routerLink="/listings" target="_blank">
+      <app-icon name="external" [size]="16" />
+      <span>{{ 'nav.portal' | t }}</span>
+    </a>
+
+    <div class="side-bottom">
+      <div class="prefs">
+        <button
+          class="pref"
+          type="button"
+          (click)="i18n.toggle()"
+          [attr.aria-label]="'common.languageLabel' | t"
+          [attr.lang]="i18n.isAr() ? 'en' : 'ar'"
+        >
+          <app-icon name="globe" [size]="18" /><span>{{ 'common.language' | t }}</span>
+        </button>
+        <button
+          class="pref"
+          type="button"
+          (click)="theme.toggle()"
+          [attr.aria-label]="'common.theme' | t"
+          [attr.aria-pressed]="theme.resolved() === 'dark'"
+        >
+          <app-icon [name]="theme.resolved() === 'dark' ? 'sun' : 'moon'" [size]="18" />
+          <span>{{ (theme.resolved() === 'dark' ? 'common.light' : 'common.dark') | t }}</span>
+        </button>
+      </div>
+      <div class="me">
+        <app-avatar [user]="auth.user()" [size]="36" />
+        <span class="me-text">
+          <span class="me-name">{{ i18n.isAr() ? auth.user()?.nameAr : auth.user()?.name }}</span>
+          <span class="me-mail">{{ auth.user()?.email }}</span>
+        </span>
+        <button
+          class="icon-btn"
+          type="button"
+          (click)="logout()"
+          [attr.aria-label]="'nav.signOut' | t"
+          [attr.title]="'nav.signOut' | t"
+        >
+          <app-icon name="logout" [size]="18" />
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main" class="main" tabindex="-1">
+    @switch (store.status()) {
+      @case ('error') {
+        <div class="page"><app-error-state (retry)="retry()" /></div>
+      }
+      @case ('ready') {
+        <router-outlet />
+      }
+      @default {
+        <div class="page loading" aria-busy="true" [attr.aria-label]="'common.loading' | t">
+          <div class="skeleton" style="height: 34px; width: 320px; max-width: 70%"></div>
+          <div
+            class="skeleton"
+            style="height: 18px; width: 420px; max-width: 90%; margin-top: 12px"
+          ></div>
+          <div class="sk-grid">
+            <div class="skeleton" style="height: 104px"></div>
+            <div class="skeleton" style="height: 104px"></div>
+            <div class="skeleton" style="height: 104px"></div>
+            <div class="skeleton" style="height: 104px"></div>
+          </div>
+          <div class="skeleton" style="height: 320px; margin-top: 16px"></div>
+        </div>
+      }
+    }
+  </main>
+</div>

@@ -1,0 +1,157 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1 class="page-title">{{ 'leads.title' | t }}</h1>
+      <p class="page-sub">{{ 'leads.sub' | t: { count: i18n.num(store.leads().length) } }}</p>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-primary" type="button" (click)="newOpen.set(true)">
+        <app-icon name="plus" [size]="18" />{{ 'leads.newLead' | t }}
+      </button>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    @for (t of tabs; track t) {
+      <button role="tab" type="button" [attr.aria-selected]="activeTab() === t" (click)="setTab(t)">
+        {{ tabKey[t] | t }}<span class="n num">{{ i18n.num(counts()[t]) }}</span>
+      </button>
+    }
+  </div>
+
+  <div class="toolbar">
+    <label class="search">
+      <span class="sr-only">{{ 'common.search' | t }}</span>
+      <app-icon name="search" [size]="18" />
+      <input
+        class="input"
+        type="search"
+        [placeholder]="'leads.searchPh' | t"
+        [ngModel]="q()"
+        (ngModelChange)="q.set($event); limit.set(25)"
+      />
+    </label>
+    <label>
+      <span class="sr-only">{{ 'leads.col.source' | t }}</span>
+      <select class="input" [ngModel]="source()" (ngModelChange)="source.set($event)">
+        <option value="">{{ 'leads.allSources' | t }}</option>
+        @for (s of sources; track s) {
+          <option [value]="s">{{ 'sources.' + s | t }}</option>
+        }
+      </select>
+    </label>
+    @if (auth.isManager()) {
+      <label>
+        <span class="sr-only">{{ 'leads.col.agent' | t }}</span>
+        <select class="input" [ngModel]="agent()" (ngModelChange)="agent.set($event)">
+          <option value="">{{ 'leads.allAgents' | t }}</option>
+          @for (a of store.agents(); track a.id) {
+            <option [value]="a.id">{{ store.userName(a.id) }}</option>
+          }
+        </select>
+      </label>
+    }
+    <span class="count num"
+      >{{ i18n.num(filtered().length) }} / {{ i18n.num(store.leads().length) }}</span
+    >
+  </div>
+
+  @if (shown().length) {
+    <div class="table-wrap">
+      <table class="data-table leads-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ 'leads.col.name' | t }}</th>
+            <th scope="col">{{ 'leads.col.stage' | t }}</th>
+            <th scope="col" class="hide-md">{{ 'leads.col.source' | t }}</th>
+            <th scope="col" class="end hide-xs">{{ 'leads.col.budget' | t }}</th>
+            @if (auth.isManager()) {
+              <th scope="col" class="hide-md">{{ 'leads.col.agent' | t }}</th>
+            }
+            <th scope="col" class="hide-sm">{{ 'leads.col.last' | t }}</th>
+            <th scope="col">{{ 'leads.col.next' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of shown(); track l.id) {
+            <tr (click)="openLead(l)" [class.selected]="l.id === id()">
+              <td>
+                <a
+                  class="lead-link"
+                  [routerLink]="['/app/leads', l.id]"
+                  queryParamsHandling="preserve"
+                  (click)="$event.stopPropagation()"
+                >
+                  <span class="lead-name">{{ l.name }}</span>
+                  <span class="lead-phone ltr"
+                    >0{{ l.phone.slice(2, 5) }} {{ l.phone.slice(5, 8) }}
+                    {{ l.phone.slice(8) }}</span
+                  >
+                </a>
+              </td>
+              <td><app-stage-badge [stage]="l.stage" /></td>
+              <td class="hide-md">{{ 'sources.' + l.source | t }}</td>
+              <td class="end num nowrap hide-xs">
+                {{ i18n.compact(l.budgetMin) }}–{{ i18n.compact(l.budgetMax) }}
+              </td>
+              @if (auth.isManager()) {
+                <td class="hide-md">
+                  <span class="who"
+                    ><app-avatar [user]="store.usersById().get(l.agentId)" [size]="24" />{{
+                      store.userName(l.agentId)
+                    }}</span
+                  >
+                </td>
+              }
+              <td class="hide-sm muted nowrap">{{ i18n.relative(l.lastContactAt) }}</td>
+              <td class="nowrap">
+                @if (overdue(l)) {
+                  <span class="badge badge-warn">{{ i18n.relative(l.nextFollowUpAt) }}</span>
+                } @else {
+                  <span class="muted">{{ i18n.relative(l.nextFollowUpAt) }}</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (filtered().length > shown().length) {
+      <div class="more">
+        <button class="btn btn-quiet" type="button" (click)="limit.set(limit() + 25)">
+          {{ 'common.viewAll' | t }} ({{ i18n.num(filtered().length - shown().length) }})
+        </button>
+      </div>
+    }
+  } @else if (store.leads().length === 0) {
+    <app-empty
+      icon="leads"
+      [heading]="'leads.emptyFirstTitle' | t"
+      [body]="'leads.emptyFirstBody' | t"
+    >
+      <button class="btn btn-primary" type="button" (click)="newOpen.set(true)">
+        {{ 'leads.newLead' | t }}
+      </button>
+    </app-empty>
+  } @else {
+    <app-empty icon="search" [heading]="'leads.emptyTitle' | t" [body]="'leads.emptyBody' | t">
+      @if (hasFilters()) {
+        <button class="btn btn-quiet" type="button" (click)="clear()">
+          {{ 'leads.clear' | t }}
+        </button>
+      }
+    </app-empty>
+  }
+</div>
+
+<app-sheet
+  side="end"
+  [(open)]="detailOpen"
+  [heading]="store.leadsById().get(id() ?? '')?.name ?? ('nav.leads' | t)"
+>
+  @if (id(); as leadId) {
+    <app-lead-detail [leadId]="leadId" />
+  }
+</app-sheet>
+
+<app-lead-form [(open)]="newOpen" />

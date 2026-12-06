@@ -1,0 +1,203 @@
+<div class="page narrow">
+  <header class="page-head">
+    <div>
+      <h1 class="page-title">{{ 'settings.title' | t }}</h1>
+      @if (store.isMock) {
+        <p class="page-sub">{{ 'settings.demoNote' | t }}</p>
+      }
+    </div>
+  </header>
+
+  <section class="row">
+    <div class="lbl">
+      <h2>{{ 'settings.profile' | t }}</h2>
+      <p>{{ 'settings.profileBody' | t }}</p>
+    </div>
+    <form class="pnl" (ngSubmit)="saveProfile()">
+      <div class="me">
+        <app-avatar [user]="auth.user()" [size]="48" />
+        <div>
+          <strong>{{ i18n.isAr() ? auth.user()?.nameAr : auth.user()?.name }}</strong>
+          <span class="muted"
+            >{{ 'roles.' + auth.role() | t }} ·
+            <span class="ltr">{{ auth.user()?.email }}</span></span
+          >
+        </div>
+      </div>
+      <label class="field"
+        ><span>{{ 'team.form.name' | t }}</span
+        ><input class="input" name="name" [ngModel]="name()" (ngModelChange)="name.set($event)"
+      /></label>
+      <div>
+        <button class="btn btn-primary" type="submit" [disabled]="saving() === 'profile'">
+          {{ (saving() === 'profile' ? 'common.saving' : 'common.save') | t }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="row">
+    <div class="lbl">
+      <h2>{{ 'settings.prefs' | t }}</h2>
+      <p>{{ 'settings.prefsBody' | t }}</p>
+    </div>
+    <div class="pnl">
+      <div class="field">
+        <span class="label" id="lang-l">{{ 'common.language' | t }} / Language</span>
+        <div class="seg" role="group" aria-labelledby="lang-l">
+          <button
+            type="button"
+            [attr.aria-pressed]="!i18n.isAr()"
+            (click)="i18n.lang.set('en')"
+            lang="en"
+          >
+            English
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="i18n.isAr()"
+            (click)="i18n.lang.set('ar')"
+            lang="ar"
+          >
+            العربية
+          </button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label" id="theme-l">{{ 'common.theme' | t }}</span>
+        <div class="seg" role="group" aria-labelledby="theme-l">
+          @for (th of themes; track th) {
+            <button
+              type="button"
+              [attr.aria-pressed]="theme.pref() === th"
+              (click)="theme.pref.set(th)"
+            >
+              {{ 'common.' + th | t }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="row">
+    <div class="lbl">
+      <h2>{{ 'settings.brokerage' | t }}</h2>
+      <p>{{ 'settings.brokerageBody' | t }}</p>
+      @if (!auth.isAdmin()) {
+        <p class="note">{{ 'settings.ownerOnly' | t }}</p>
+      }
+    </div>
+    <form class="pnl" (ngSubmit)="saveBrokerage('b')">
+      <fieldset [disabled]="!auth.isAdmin()">
+        <label class="field"
+          ><span>{{ 'auth.brokerage' | t }} (EN)</span
+          ><input class="input" name="bn" [ngModel]="bName()" (ngModelChange)="bName.set($event)"
+        /></label>
+        <label class="field"
+          ><span>{{ 'auth.brokerage' | t }} (AR)</span
+          ><input
+            class="input"
+            dir="rtl"
+            lang="ar"
+            name="bna"
+            [ngModel]="bNameAr()"
+            (ngModelChange)="bNameAr.set($event)"
+        /></label>
+        <label class="field"
+          ><span>{{ 'onboarding.commission' | t }}</span
+          ><input
+            class="input ltr num short"
+            type="number"
+            step="0.25"
+            min="0"
+            max="10"
+            name="cm"
+            [ngModel]="commission()"
+            (ngModelChange)="commission.set($event)"
+        /></label>
+        <div>
+          <button class="btn btn-primary" type="submit" [disabled]="saving() === 'b'">
+            {{ (saving() === 'b' ? 'common.saving' : 'common.save') | t }}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  </section>
+
+  <section class="row">
+    <div class="lbl">
+      <h2>{{ 'settings.templates' | t }}</h2>
+      <p>{{ 'settings.templatesBody' | t }}</p>
+    </div>
+    <form class="pnl" (ngSubmit)="saveBrokerage('t')">
+      <fieldset [disabled]="!auth.isAdmin()">
+        <label class="field"
+          ><span>{{ 'onboarding.templateEn' | t }}</span
+          ><textarea
+            class="input"
+            dir="ltr"
+            name="te"
+            rows="3"
+            [ngModel]="tplEn()"
+            (ngModelChange)="tplEn.set($event)"
+          ></textarea>
+        </label>
+        <label class="field"
+          ><span>{{ 'onboarding.templateAr' | t }}</span
+          ><textarea
+            class="input"
+            dir="rtl"
+            lang="ar"
+            name="ta"
+            rows="3"
+            [ngModel]="tplAr()"
+            (ngModelChange)="tplAr.set($event)"
+          ></textarea>
+        </label>
+        <div class="bubble-wrap">
+          <span class="label">{{ 'onboarding.preview' | t }}</span>
+          <p class="bubble">{{ preview() }}</p>
+        </div>
+        <div>
+          <button class="btn btn-primary" type="submit" [disabled]="saving() === 't'">
+            {{ (saving() === 't' ? 'common.saving' : 'common.save') | t }}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  </section>
+
+  <section class="row">
+    <div class="lbl">
+      <h2>{{ 'settings.plan' | t }}</h2>
+      <p>{{ 'settings.planBody' | t }}</p>
+    </div>
+    <div class="pnl">
+      <div class="plan">
+        <div>
+          <strong>{{ 'settings.currentPlan' | t: { plan: ('landing.pGrowth' | t) } }}</strong>
+          <span class="muted num">3,990 {{ 'common.egp' | t }} {{ 'common.perMonth' | t }}</span>
+        </div>
+        <a class="btn btn-quiet" routerLink="/" fragment="pricing">{{
+          'settings.changePlan' | t
+        }}</a>
+      </div>
+      <div class="seats">
+        <span class="track"
+          ><span class="fill" [style.width.%]="(store.users().length / 10) * 100"></span
+        ></span>
+        <span class="muted">{{
+          'settings.seats' | t: { used: i18n.num(store.users().length), total: i18n.num(10) }
+        }}</span>
+      </div>
+      @if (store.isMock) {
+        <div>
+          <button class="btn btn-ghost" type="button" (click)="reset()">
+            <app-icon name="spark" [size]="18" />{{ 'settings.reset' | t }}
+          </button>
+        </div>
+      }
+    </div>
+  </section>
+</div>

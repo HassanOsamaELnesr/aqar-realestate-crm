@@ -1,0 +1,186 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1 class="page-title">{{ greeting() }}</h1>
+      <p class="page-sub">
+        @if (store.overdue().length) {
+          {{ 'overview.sub' | t: { count: i18n.num(store.overdue().length) } }}
+        } @else {
+          {{ 'overview.subClear' | t }}
+        }
+      </p>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-primary" type="button" (click)="newLeadOpen.set(true)">
+        <app-icon name="plus" [size]="18" />{{ 'overview.newLead' | t }}
+      </button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="main-col">
+      <section class="kpis stagger" aria-label="Key numbers">
+        <div class="kpi">
+          <span class="k-label">{{ 'overview.kPipeline' | t }}</span>
+          <span class="k-value num"
+            >{{ i18n.compact(s().openPipelineValue) }} <small>{{ 'common.egp' | t }}</small></span
+          >
+          <span class="k-cap">{{ 'overview.kPipelineCap' | t: { n: i18n.num(openCount()) } }}</span>
+        </div>
+        <div class="kpi">
+          <span class="k-label">{{ 'overview.kNew' | t }}</span>
+          <span class="k-value num">{{ i18n.num(s().newLeads30d) }}</span>
+          <span class="k-cap">{{ 'overview.kNewCap' | t: { delta: newDelta() } }}</span>
+        </div>
+        <div class="kpi">
+          <span class="k-label">{{ 'overview.kViewings' | t }}</span>
+          <span class="k-value num">{{ i18n.num(s().viewingsThisWeek) }}</span>
+          <span class="k-cap">{{ 'overview.kViewingsCap' | t }}</span>
+        </div>
+        <div class="kpi">
+          <span class="k-label">{{ 'overview.kWon' | t }}</span>
+          <span class="k-value num"
+            >{{ i18n.compact(s().wonValue90d) }} <small>{{ 'common.egp' | t }}</small></span
+          >
+          <span class="k-cap">{{
+            'overview.kWonCap' | t: { pct: i18n.num(s().conversionPct) }
+          }}</span>
+        </div>
+      </section>
+
+      <section class="card chart-card rise">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">{{ 'overview.chartWon' | t }}</h2>
+            <p class="card-sub">{{ 'overview.chartWonSub' | t }}</p>
+          </div>
+        </div>
+        <app-bar-chart [data]="monthly()" [label]="'overview.chartWon' | t" />
+      </section>
+
+      <div class="two">
+        <section class="card rise">
+          <h2 class="card-title">{{ 'overview.stagesTitle' | t }}</h2>
+          <div class="stack" role="img" [attr.aria-label]="'overview.stagesTitle' | t">
+            @for (r of stageRows(); track r.stage; let i = $index) {
+              <span class="seg-bar" [style.flex-grow]="r.pct" [style.opacity]="1 - i * 0.2"></span>
+            }
+          </div>
+          <ul class="stage-list">
+            @for (r of stageRows(); track r.stage; let i = $index) {
+              <li>
+                <span class="sw" [style.opacity]="1 - i * 0.2"></span>
+                <a [routerLink]="'/app/pipeline'">{{ 'stages.' + r.stage | t }}</a>
+                <span class="muted num">{{ i18n.num(r.count) }}</span>
+                <span class="num strong">{{ i18n.money(r.value, true) }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+        <section class="card rise">
+          <h2 class="card-title">{{ 'overview.chartSources' | t }}</h2>
+          <p class="card-sub" style="margin-bottom: 16px">{{ 'overview.chartSourcesSub' | t }}</p>
+          <app-hbars [data]="sources()" />
+        </section>
+      </div>
+
+      @if (auth.isManager()) {
+        <section class="card rise">
+          <h2 class="card-title" style="margin-bottom: 12px">{{ 'overview.boardTitle' | t }}</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'overview.board.agent' | t }}</th>
+                  <th scope="col" class="end">{{ 'overview.board.won' | t }}</th>
+                  <th scope="col" class="end">{{ 'overview.board.value' | t }}</th>
+                  <th scope="col" class="end">{{ 'overview.board.open' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of board(); track row.agentId) {
+                  <tr>
+                    <td>
+                      <span class="who"
+                        ><app-avatar [user]="store.usersById().get(row.agentId)" [size]="28" />{{
+                          store.userName(row.agentId)
+                        }}</span
+                      >
+                    </td>
+                    <td class="end num">{{ i18n.num(row.won) }}</td>
+                    <td class="end num">{{ i18n.money(row.value, true) }}</td>
+                    <td class="end num">{{ i18n.num(row.open) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    </div>
+
+    <aside class="rail">
+      <h2 class="rail-title">{{ 'overview.dueTitle' | t }}</h2>
+      <div class="card list-card">
+        @if (due().length) {
+          <ul class="rows stagger">
+            @for (l of due(); track l.id) {
+              <li>
+                <a [routerLink]="['/app/leads', l.id]" class="row-link">
+                  <span class="row-main">
+                    <span class="row-name">{{ l.name }}</span>
+                    <span class="row-meta"
+                      >{{ 'sources.' + l.source | t }} · {{ store.userName(l.agentId) }}</span
+                    >
+                  </span>
+                  <span class="badge badge-warn">{{ i18n.relative(l.nextFollowUpAt) }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+          <a
+            routerLink="/app/leads"
+            [queryParams]="{ tab: 'overdue' }"
+            class="btn btn-quiet btn-sm view-all"
+            >{{ 'common.viewAll' | t }}</a
+          >
+        } @else {
+          <app-empty icon="check" [body]="'overview.dueEmpty' | t" />
+        }
+      </div>
+
+      <h2 class="rail-title">{{ 'overview.upcomingTitle' | t }}</h2>
+      <div class="card list-card">
+        @if (upcoming().length) {
+          <ul class="rows stagger">
+            @for (v of upcoming(); track v.id) {
+              @let lead = store.leadsById().get(v.leadId);
+              @let listing = store.listingsById().get(v.listingId);
+              <li>
+                <a [routerLink]="['/app/viewings']" class="row-link">
+                  <span class="when">
+                    <span class="day">{{ i18n.date(v.at, { weekday: 'short' }) }}</span>
+                    <span class="num">{{ i18n.time(v.at) }}</span>
+                  </span>
+                  <span class="row-main">
+                    <span class="row-name">{{ lead?.name }}</span>
+                    <span class="row-meta"
+                      >{{ listing ? store.compoundName(listing) : '' }} · {{ listing?.ref }}</span
+                    >
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+          <a routerLink="/app/viewings" class="btn btn-quiet btn-sm view-all">{{
+            'common.viewAll' | t
+          }}</a>
+        } @else {
+          <app-empty icon="viewings" [body]="'overview.upcomingEmpty' | t" />
+        }
+      </div>
+    </aside>
+  </div>
+</div>
+
+<app-lead-form [(open)]="newLeadOpen" />

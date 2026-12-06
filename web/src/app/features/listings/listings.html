@@ -1,0 +1,167 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1 class="page-title">{{ 'listings.title' | t }}</h1>
+      <p class="page-sub">
+        {{
+          'listings.sub'
+            | t: { count: i18n.num(store.listings().length), available: i18n.num(available()) }
+        }}
+      </p>
+    </div>
+    @if (auth.isManager()) {
+      <div class="page-actions">
+        <button class="btn btn-primary" type="button" (click)="add()">
+          <app-icon name="plus" [size]="18" />{{ 'listings.add' | t }}
+        </button>
+      </div>
+    }
+  </header>
+
+  <div class="toolbar">
+    <label class="search">
+      <span class="sr-only">{{ 'common.search' | t }}</span>
+      <app-icon name="search" [size]="18" />
+      <input
+        class="input"
+        type="search"
+        [placeholder]="'listings.searchPh' | t"
+        [ngModel]="q()"
+        (ngModelChange)="q.set($event)"
+      />
+    </label>
+    <label
+      ><span class="sr-only">{{ 'leads.form.district' | t }}</span>
+      <select class="input" [ngModel]="district()" (ngModelChange)="district.set($event)">
+        <option value="">{{ 'listings.allDistricts' | t }}</option>
+        @for (d of districts; track d) {
+          <option [value]="d">{{ 'districts.' + d | t }}</option>
+        }
+      </select>
+    </label>
+    <label
+      ><span class="sr-only">{{ 'listings.allTypes' | t }}</span>
+      <select class="input" [ngModel]="type()" (ngModelChange)="type.set($event)">
+        <option value="">{{ 'listings.allTypes' | t }}</option>
+        @for (t of types; track t) {
+          <option [value]="t">{{ 'types.' + t | t }}</option>
+        }
+      </select>
+    </label>
+    <div class="seg" role="group" [attr.aria-label]="'listings.anyPurpose' | t">
+      <button type="button" [attr.aria-pressed]="purpose() === ''" (click)="purpose.set('')">
+        {{ 'common.all' | t }}
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="purpose() === 'sale'"
+        (click)="purpose.set('sale')"
+      >
+        {{ 'purpose.sale' | t }}
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="purpose() === 'rent'"
+        (click)="purpose.set('rent')"
+      >
+        {{ 'purpose.rent' | t }}
+      </button>
+    </div>
+    <label
+      ><span class="sr-only">{{ 'listings.status' | t }}</span>
+      <select class="input" [ngModel]="status()" (ngModelChange)="status.set($event)">
+        <option value="">{{ 'listings.anyStatus' | t }}</option>
+        <option value="available">{{ 'listingStatus.available' | t }}</option>
+        <option value="reserved">{{ 'listingStatus.reserved' | t }}</option>
+        <option value="sold">{{ 'listingStatus.sold' | t }}</option>
+      </select>
+    </label>
+  </div>
+
+  @if (filtered().length) {
+    <ul class="grid stagger">
+      @for (l of filtered(); track l.id) {
+        <li class="card-l" [class.sold]="l.status === 'sold'">
+          <div class="art">
+            <app-elevation
+              [type]="l.type"
+              [seed]="l.art"
+              [dark]="theme.resolved() === 'dark'"
+              [label]="store.listingTitle(l)"
+            />
+            <span
+              class="badge status"
+              [class.badge-won]="l.status === 'available'"
+              [class.badge-warn]="l.status === 'reserved'"
+              >{{ 'listingStatus.' + l.status | t }}</span
+            >
+          </div>
+          <div class="body">
+            <div class="row1">
+              <span class="ref num">{{ l.ref }}</span>
+              <span class="purpose">{{ 'purpose.' + l.purpose | t }}</span>
+            </div>
+            <h2 class="title">{{ store.listingTitle(l) }}</h2>
+            <p class="where">
+              <app-icon name="pin" [size]="15" />{{ store.compoundName(l) }},
+              {{ 'districts.' + l.district | t }}
+            </p>
+            <p class="price num">
+              {{ i18n.money(l.price) }}
+              @if (l.purpose === 'rent') {
+                <small> {{ 'common.perMonth' | t }}</small>
+              }
+            </p>
+            <ul class="specs">
+              <li>
+                <app-icon name="area" [size]="15" />{{ i18n.num(l.area) }} {{ 'common.m2' | t }}
+              </li>
+              @if (l.beds) {
+                <li>
+                  <app-icon name="bed" [size]="15" />{{
+                    'common.beds' | t: { n: i18n.num(l.beds) }
+                  }}
+                </li>
+              }
+              <li>
+                <app-icon name="bath" [size]="15" />{{
+                  'common.baths' | t: { n: i18n.num(l.baths) }
+                }}
+              </li>
+            </ul>
+            <div class="foot">
+              <span class="agent"
+                ><app-avatar [user]="store.usersById().get(l.agentId)" [size]="24" />{{
+                  store.userName(l.agentId)
+                }}</span
+              >
+              <span class="leads num">{{
+                'listings.leads' | t: { n: i18n.num(leadCounts().get(l.id) ?? 0) }
+              }}</span>
+              @if (auth.isManager()) {
+                <button
+                  class="icon-btn"
+                  type="button"
+                  (click)="edit(l)"
+                  [attr.aria-label]="('common.edit' | t) + ' ' + l.ref"
+                >
+                  <app-icon name="edit" [size]="18" />
+                </button>
+              }
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <app-empty
+      icon="listings"
+      [heading]="'listings.emptyTitle' | t"
+      [body]="'listings.emptyBody' | t"
+    >
+      <button class="btn btn-quiet" type="button" (click)="clear()">{{ 'leads.clear' | t }}</button>
+    </app-empty>
+  }
+</div>
+
+<app-listing-form [(open)]="formOpen" [listing]="editing()" />

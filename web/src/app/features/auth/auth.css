@@ -1,0 +1,54 @@
+.title {
+  font-size: clamp(2rem, 1.6rem + 1.4vw, 2.75rem);
+  margin: 0;
+}
+.sub {
+  margin: 10px 0 28px;
+  color: var(--muted);
+  font-size: 17px;
+}
+.form {
+  display: grid;
+  gap: 16px;
+}
+.full {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+}
+.switch {
+  margin-top: 24px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.switch a {
+  color: var(--ink);
+  font-weight: 600;
+}
+.demo {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  margin-bottom: 24px;
+  background: var(--tint);
+  border-radius: var(--radius);
+}
+.demo .label {
+  color: var(--tint-ink);
+}
+.demo-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.demo .btn {
+  background: var(--raised);
+  flex: 1;
+}
+.demo .btn:hover {
+  background: var(--bg);
+}
+.demo .hint {
+  color: var(--tint-ink);
+  text-align: start;
+}
