@@ -1,0 +1,6 @@
+dist
+node_modules
+coverage
+package-lock.json
+# Verbatim copies of web/src/app/core — formatted by the web project.
+src/shared

@@ -1,0 +1,18 @@
+# Local full stack: MongoDB + API. Run the web app separately with `npm start --prefix web -- --configuration api`.
+services:
+  mongo:
+    image: mongo:7
+    ports: ['27017:27017']
+    volumes: [mongo-data:/data/db]
+  api:
+    build: ./api
+    environment:
+      PORT: 4000
+      MONGODB_URI: mongodb://mongo:27017/aqar
+      JWT_SECRET: change-me-in-production
+      CORS_ORIGIN: http://localhost:4200
+      SEED_ON_EMPTY: 'true'
+    ports: ['4000:4000']
+    depends_on: [mongo]
+volumes:
+  mongo-data:
